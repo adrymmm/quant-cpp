@@ -6,20 +6,25 @@
 #include "quant/book/order_book.hpp"
 namespace quant::bench {
 
+inline constexpr book::OrderId kTakerId = 0;
+
 struct Limit {
     quant::book::Side side;
     quant::book::OrderId id;
     quant::book::Price price;
     quant::book::Quantity quantity;
+    bool operator==(const Limit&) const = default;
 };
 
 struct Market {
     quant::book::Side side;
     quant::book::Quantity quantity;
+    bool operator==(const Market&) const = default;
 };
 
 struct Cancel {
     quant::book::OrderId id;
+    bool operator==(const Cancel&) const = default;
 };
 
 using Message = std::variant<Limit, Market, Cancel>;
