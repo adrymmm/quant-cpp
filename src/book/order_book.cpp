@@ -117,5 +117,8 @@ bool OrderBook::cancel(OrderId id) {
     return true;
 }
 
+bool OrderBook::contains(OrderId id) const {
+    return index_.contains(id);
+}
 } //namespace quant::book 
 

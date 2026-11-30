@@ -54,6 +54,9 @@ class OrderBook {
 
         // remove resting order; return false if id is not in book
         bool cancel(OrderId id);
+        
+        // returns true if id is in orderbook
+        bool contains(OrderId id) const;
 
     private:
         using Level = std::list<Order>;
