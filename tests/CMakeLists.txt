@@ -13,3 +13,7 @@ target_link_libraries(id_pool_tests PRIVATE project_warnings quant::book GTest::
 target_include_directories(id_pool_tests PRIVATE ${PROJECT_SOURCE_DIR}/bench)
 gtest_discover_tests(id_pool_tests PROPERTIES TIMEOUT 10)
 
+add_executable(stream_tests test_stream.cpp)
+target_link_libraries(stream_tests PRIVATE project_warnings bench_stream GTest::gtest_main)
+gtest_discover_tests(stream_tests PROPERTIES TIMEOUT 10)
+
