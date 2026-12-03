@@ -47,4 +47,9 @@ struct StreamParams {
 // Throws std::invalid_argument on bad params.
 [[nodiscard]] std::vector<Message> generate_stream(const StreamParams& params);
 
+// applies order book operation to message taken from stream
+// needs to be iterated over all messages; return vector of trades for
+// appropriate operation (Limit, Market, Cancel)
+std::vector<quant::book::Trade> apply(quant::book::OrderBook& book, const Message& msg);
+
 } // namespace quant::bench

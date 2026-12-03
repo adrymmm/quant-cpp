@@ -1,4 +1,5 @@
 #include "id_pool.hpp"
+#include "quant/book/order_book.hpp"
 #include "stream.hpp"
 #include <gtest/gtest.h>
 #include <variant>
@@ -48,3 +49,15 @@ TEST(StreamTest, MessageTypeRightProportions) {
     EXPECT_NEAR(market_pct, params.market_pct / 100.0, 0.01);
 }
 
+TEST(StreamTest, ReplayIntoFreshBook) {
+    const StreamParams params{.count = 100'000, .seed=42};
+    const auto msgs = generate_stream(params);
+    quant::book::OrderBook book;
+    std::size_t total_trades = 0;
+
+    for (const auto& msg : msgs) {
+        total_trades += apply(book, msg).size();
+    }
+
+    EXPECT_GT(total_trades, 0u);
+}
