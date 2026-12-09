@@ -5,14 +5,22 @@
 
 namespace qb = quant::book;
 
-TEST(BookTest, EmptyBookHasNoBestPrices) {
-    qb::OrderBook book;
+template <typename Book>
+class BookTest : public ::testing::Test {};
+
+using BookTypes = ::testing::Types<qb::BasicOrderBook<qb::MapLevels>,
+                                   qb::BasicOrderBook<qb::VectorLevels>>;
+
+TYPED_TEST_SUITE(BookTest, BookTypes);
+
+TYPED_TEST(BookTest, EmptyBookHasNoBestPrices) {
+    TypeParam book;
     EXPECT_EQ(book.best_ask(), std::nullopt);
     EXPECT_EQ(book.best_bid(), std::nullopt);
 }
 
-TEST(BookTest, RestingBidSetsBestBid) {
-    qb::OrderBook book;
+TYPED_TEST(BookTest, RestingBidSetsBestBid) {
+    TypeParam book;
     const qb::Order buy_order{.price = 100, .quantity = 20, .id=1, .side=qb::Side::Buy};
     std::vector<qb::Trade> trades = book.add_limit(buy_order);
     EXPECT_TRUE(trades.empty());
@@ -20,8 +28,8 @@ TEST(BookTest, RestingBidSetsBestBid) {
     EXPECT_EQ(book.best_ask(), std::nullopt);
 }
 
-TEST(BookTest, CrossingLimitTradesAtRestingPrice) {
-    qb::OrderBook book;
+TYPED_TEST(BookTest, CrossingLimitTradesAtRestingPrice) {
+    TypeParam book;
     const qb::Order buy_order{.price = 100, .quantity = 20, .id=1, .side=qb::Side::Buy};
     const qb::Order sell_order{.price = 95, .quantity = 20, .id=2, .side=qb::Side::Sell};
     std::vector<qb::Trade> trades1 = book.add_limit(sell_order);
@@ -36,8 +44,8 @@ TEST(BookTest, CrossingLimitTradesAtRestingPrice) {
     EXPECT_EQ(book.best_bid(), std::nullopt);
 }
 
-TEST(BookTest, MultiLevelSweep) {
-    qb::OrderBook book;
+TYPED_TEST(BookTest, MultiLevelSweep) {
+    TypeParam book;
     const qb::Order buy_order{.price = 100, .quantity = 40, .id=1, .side=qb::Side::Buy};
     const qb::Order sell_order1{.price = 95, .quantity = 30, .id=2, .side=qb::Side::Sell};
     const qb::Order sell_order2{.price = 94, .quantity = 20, .id=3, .side=qb::Side::Sell};
@@ -65,8 +73,8 @@ TEST(BookTest, MultiLevelSweep) {
     EXPECT_EQ(book.best_bid(), std::nullopt);
 }
 
-TEST(BookTest, PartialFillRestAtFront) {
-    qb::OrderBook book;
+TYPED_TEST(BookTest, PartialFillRestAtFront) {
+    TypeParam book;
     const qb::Order buy_order{.price = 100, .quantity = 4, .id=1, .side=qb::Side::Buy};
     const qb::Order sell_order1{.price = 100, .quantity = 10, .id=2, .side=qb::Side::Sell};
     const qb::Order sell_order2{.price = 100, .quantity = 5, .id=3, .side=qb::Side::Sell};
@@ -98,8 +106,8 @@ TEST(BookTest, PartialFillRestAtFront) {
                                       .aggressor_side = qb::Side::Buy,}));
 }
 
-TEST(BookTest, InvalidLimitThrows) {
-    qb::OrderBook book;
+TYPED_TEST(BookTest, InvalidLimitThrows) {
+    TypeParam book;
     const qb::Order zero{.price = 100, .quantity = 0, .id=1, .side=qb::Side::Buy};
     const qb::Order neg{.price = 100, .quantity = -2, .id=2, .side=qb::Side::Buy};
     const qb::Order valid{.price = 100, .quantity = 10, .id=3, .side=qb::Side::Buy};
@@ -122,8 +130,8 @@ TEST(BookTest, InvalidLimitThrows) {
                                       .aggressor_side = qb::Side::Sell,}));
 }
 
-TEST(BookTest, CancelUnknownID) {
-    qb::OrderBook book;
+TYPED_TEST(BookTest, CancelUnknownID) {
+    TypeParam book;
     // empty cancel is false
     EXPECT_FALSE(book.cancel(42));
     const qb::Order sell{.price = 100, .quantity = 10, .id=1, .side=qb::Side::Sell};
@@ -135,8 +143,8 @@ TEST(BookTest, CancelUnknownID) {
     EXPECT_EQ(book.best_ask(), std::nullopt);
 }
 
-TEST(BookTest, CancelMidLevel) {
-    qb::OrderBook book;
+TYPED_TEST(BookTest, CancelMidLevel) {
+    TypeParam book;
 
     const qb::Order sell1{.price = 100, .quantity = 5, .id=1, .side=qb::Side::Sell};
     const qb::Order sell2{.price = 100, .quantity = 5, .id=2, .side=qb::Side::Sell};
@@ -164,8 +172,8 @@ TEST(BookTest, CancelMidLevel) {
                                       .aggressor_side = qb::Side::Buy,}));
 }
 
-TEST(BookTest, IndexConsistentAfterFill) {
-    qb::OrderBook book;
+TYPED_TEST(BookTest, IndexConsistentAfterFill) {
+    TypeParam book;
 
     const qb::Order sell1{.price = 100, .quantity = 10, .id=1, .side=qb::Side::Sell};
     const qb::Order buy1{.price = 100, .quantity = 10, .id=2, .side=qb::Side::Buy};
@@ -198,8 +206,8 @@ TEST(BookTest, IndexConsistentAfterFill) {
     EXPECT_FALSE(book.best_ask());
 }
 
-TEST(BookTest, MarketDrainsBook) {
-    qb::OrderBook book;
+TYPED_TEST(BookTest, MarketDrainsBook) {
+    TypeParam book;
 
     const qb::Order sell1{.price = 100, .quantity = 5, .id=1, .side=qb::Side::Sell};
     const qb::Order sell2{.price = 101, .quantity = 5, .id=2, .side=qb::Side::Sell};
@@ -221,8 +229,8 @@ TEST(BookTest, MarketDrainsBook) {
     EXPECT_FALSE(book.best_bid());
 }
 
-TEST(BookTest, InvalidMarketThrows) {
-    qb::OrderBook book;
+TYPED_TEST(BookTest, InvalidMarketThrows) {
+    TypeParam book;
     EXPECT_THROW((void)book.add_market(1, qb::Side::Buy, 0), std::invalid_argument);
     EXPECT_THROW((void)book.add_market(2, qb::Side::Buy, -3), std::invalid_argument);
 
