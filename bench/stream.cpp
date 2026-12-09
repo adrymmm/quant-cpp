@@ -13,7 +13,6 @@ namespace {
 
 enum class Kind { Limit, Cancel, Market};
 constexpr std::array<Kind, 3> kind_lookup{Kind::Limit, Kind::Cancel, Kind::Market};
-template <class... Ts> struct overloaded : Ts... { using Ts::operator()...; };
 
 } // namespace
 
@@ -101,23 +100,5 @@ std::vector<Message> generate_stream(const StreamParams& params) {
     return out;
 
 }
-
-
-std::vector<quant::book::Trade> apply(quant::book::OrderBook& book, const Message& msg) {
-    return std::visit(overloaded{
-    [&book](const Limit& m)  {
-            return book.add_limit({.price=m.price, .quantity=m.quantity, .id=m.id, .side=m.side});
-        },
-    [&book](const Cancel& m) -> std::vector<quant::book::Trade> {
-            [[maybe_unused]] const bool hit = book.cancel(m.id);
-            assert(hit);
-            return {};
-        },
-    [&book](const Market& m) {
-            return book.add_market(kTakerId, m.side, m.quantity);
-        }, 
-    }, msg);
-}
-
 
 } // namespace quant::bench

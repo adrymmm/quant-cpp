@@ -1,4 +1,5 @@
 #include "id_pool.hpp"
+#include "quant/book/levels.hpp"
 #include "quant/book/order_book.hpp"
 #include "stream.hpp"
 #include <gtest/gtest.h>
@@ -60,4 +61,27 @@ TEST(StreamTest, ReplayIntoFreshBook) {
     }
 
     EXPECT_GT(total_trades, 0u);
+}
+
+TEST(StreamTest, MapAndVectorBooksProduceIdenticalTrades) {
+    const StreamParams params{.count = 100'000,.seed=42};
+    const auto msgs = generate_stream(params);
+    quant::book::BasicOrderBook<quant::book::MapLevels> map_book;
+    std::vector<quant::book::Trade> map_trades;
+
+    for (const auto& msg : msgs) {
+        auto t = apply(map_book, msg);
+        map_trades.insert(map_trades.end(), t.begin(), t.end());
+    }
+    quant::book::BasicOrderBook<quant::book::VectorLevels> v_book;
+    std::vector<quant::book::Trade> v_trades;
+
+    for (const auto& msg : msgs) {
+        auto t = apply(v_book, msg);
+        v_trades.insert(v_trades.end(), t.begin(), t.end());
+    }
+
+    ASSERT_FALSE(map_trades.empty());
+    EXPECT_EQ(map_trades.size(), v_trades.size());
+    EXPECT_EQ(map_trades, v_trades);
 }

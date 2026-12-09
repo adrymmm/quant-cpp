@@ -3,8 +3,15 @@
 #include <cstdint>
 #include <variant>
 #include <cstddef>
+#include <cassert>
 #include "quant/book/order_book.hpp"
+
+
 namespace quant::bench {
+
+namespace detail {
+template <class... Ts> struct overloaded : Ts... { using Ts::operator()...; };
+}
 
 inline constexpr book::OrderId kTakerId = 0;
 
@@ -50,6 +57,21 @@ struct StreamParams {
 // applies order book operation to message taken from stream
 // needs to be iterated over all messages; return vector of trades for
 // appropriate operation (Limit, Market, Cancel)
-std::vector<quant::book::Trade> apply(quant::book::OrderBook& book, const Message& msg);
+template <typename Book>
+std::vector<quant::book::Trade> apply(Book& book, const Message& msg) {
+    return std::visit(quant::bench::detail::overloaded{
+    [&book](const Limit& m)  {
+            return book.add_limit({.price=m.price, .quantity=m.quantity, .id=m.id, .side=m.side});
+        },
+    [&book](const Cancel& m) -> std::vector<quant::book::Trade> {
+            [[maybe_unused]] const bool hit = book.cancel(m.id);
+            assert(hit);
+            return {};
+        },
+    [&book](const Market& m) {
+            return book.add_market(kTakerId, m.side, m.quantity);
+        }, 
+    }, msg);
+}
 
 } // namespace quant::bench
