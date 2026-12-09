@@ -1,4 +1,5 @@
 #include "quant/book/order_book.hpp"
+#include "quant/book/levels.hpp"
 #include <stdexcept>
 #include <algorithm>
 
@@ -6,12 +7,12 @@ namespace quant::book {
 
 std::optional<Price> OrderBook::best_bid() const {
     if (bids_.empty()) return std::nullopt;
-    return bids_.begin()->first;
+    return bids_.best_price();
 }
 
 std::optional<Price> OrderBook::best_ask() const {
     if (asks_.empty()) return std::nullopt;
-    return asks_.begin()->first;
+    return asks_.best_price();
 }
 
 template <typename BookSide>
@@ -20,9 +21,8 @@ std::vector<Trade> OrderBook::match_against(BookSide& opposite, OrderId id, Side
     while (remainder > 0) {
         if (opposite.empty()) return trades;
         
-        auto it = opposite.begin();
-        // unpack it->first, it-> second
-        auto& [price, level] = *it;
+        Price price = opposite.best_price();
+        Level& level = opposite.best_level();
 
         // market (no limit), crosses, doesn't cross
         bool crosses = !limit || (side == Side::Buy && price <= *limit) || (side == Side::Sell && price >= *limit);
@@ -45,7 +45,7 @@ std::vector<Trade> OrderBook::match_against(BookSide& opposite, OrderId id, Side
             // pop from Levl
             level.pop_front();
             // erase whole price level if empty
-            if (level.empty()) opposite.erase(it);
+            if (level.empty()) opposite.pop_best();
         }
     }
     return trades;
@@ -55,7 +55,7 @@ template <typename BookSide>
 void OrderBook::rest(BookSide& own, const Order& order, Quantity remainder) {
     if (remainder <= 0) return;
 
-    auto& level = own[order.price]; //get price level or create new one
+    auto& level = own.get_or_create(order.price); //get price level or create new one
     Order resting = order;
     resting.quantity = remainder;
     // appending to end of price level list and get iterator for idx
@@ -91,14 +91,12 @@ std::vector<Trade> OrderBook::add_market(OrderId id, Side side, Quantity quantit
 }
 
 template <typename BookSide> void OrderBook::erase_order(BookSide& side, const OrderLocation& loc) {
-    auto level_it = side.find(loc.price);
-    auto& level = level_it->second;
+    Level* level = side.find_or_none(loc.price);
+    assert(level);
     //erase order from level
-    level.erase(loc.it);
+    level->erase(loc.it);
     // if price level empty remove from map
-    if (level.empty()) {
-        side.erase(level_it);
-    }
+    if (level->empty()) side.erase(loc.price);
 }
 
 bool OrderBook::cancel(OrderId id) {
@@ -113,7 +111,7 @@ bool OrderBook::cancel(OrderId id) {
     else {
         erase_order(asks_, loc);
     }
-    index_.erase(id);
+    index_.erase(it);
     return true;
 }
 
