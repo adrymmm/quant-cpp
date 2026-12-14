@@ -52,3 +52,8 @@ Median of three runs:
 No meaningful difference. Each side holds a few dozen levels, so both containers
 stay in L1. The cost is in per-order allocations (list node, index node) and
 hashing the order ID, which both books share.
+
+## References
+
+- J. C. Hull, *Options, Futures, and Other Derivatives*, 9th ed. (Global Edition) — Black–Scholes pricing and Greeks.
+- M. S. Joshi, *C++ Design Patterns and Derivatives Pricing*, 2nd ed. — pricer design, rewritten in modern C++.
